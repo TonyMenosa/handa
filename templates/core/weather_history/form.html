@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Weather Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if is_edit %}Edit{% else %}Add{% endif %} Weather Record</h1>
+</div>
+
+<div class="card card-pad" style="max-width:760px">
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+
+            <div class="form-group">
+                <label>Station *</label>
+                {{ form.station }}
+                {% if form.station.errors %}<div class="field-err">{{ form.station.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label>Date *</label>
+                {{ form.recorded_date }}
+                {% if form.recorded_date.errors %}<div class="field-err">{{ form.recorded_date.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Weather Condition</label>
+                {{ form.condition }}
+            </div>
+
+            <div style="grid-column:1/-1; font-family:'Sora',sans-serif; font-size:.8rem; font-weight:700;
+                        color:var(--text); padding:.6rem 0 .2rem; border-top:1px solid var(--border); margin-top:.2rem">
+                🌡 Temperature
+            </div>
+            <div class="form-group"><label>Max Temp (°C)</label>{{ form.temp_max }}</div>
+            <div class="form-group"><label>Min Temp (°C)</label>{{ form.temp_min }}</div>
+            <div class="form-group"><label>Avg Temp (°C)</label>{{ form.temp_avg }}</div>
+
+            <div style="grid-column:1/-1; font-family:'Sora',sans-serif; font-size:.8rem; font-weight:700;
+                        color:var(--text); padding:.6rem 0 .2rem; border-top:1px solid var(--border); margin-top:.2rem">
+                🌧 Precipitation & Humidity
+            </div>
+            <div class="form-group"><label>Rainfall (mm)</label>{{ form.rainfall_mm }}</div>
+            <div class="form-group"><label>Avg Humidity (%)</label>{{ form.humidity_avg }}</div>
+
+            <div style="grid-column:1/-1; font-family:'Sora',sans-serif; font-size:.8rem; font-weight:700;
+                        color:var(--text); padding:.6rem 0 .2rem; border-top:1px solid var(--border); margin-top:.2rem">
+                💨 Wind & Pressure
+            </div>
+            <div class="form-group"><label>Max Wind Speed (km/h)</label>{{ form.wind_speed_max }}</div>
+            <div class="form-group"><label>Avg Wind Speed (km/h)</label>{{ form.wind_speed_avg }}</div>
+            <div class="form-group"><label>Wind Direction (°)</label>{{ form.wind_direction }}</div>
+            <div class="form-group"><label>Avg Pressure (hPa)</label>{{ form.pressure_avg }}</div>
+
+            <div style="grid-column:1/-1; font-family:'Sora',sans-serif; font-size:.8rem; font-weight:700;
+                        color:var(--text); padding:.6rem 0 .2rem; border-top:1px solid var(--border); margin-top:.2rem">
+                ☀️ Other
+            </div>
+            <div class="form-group"><label>UV Index</label>{{ form.uv_index }}</div>
+            <div class="form-group"><label>Visibility (km)</label>{{ form.visibility_km }}</div>
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Notes</label>{{ form.notes }}
+            </div>
+        </div>
+
+        <div style="display:flex;gap:.7rem;justify-content:flex-end;margin-top:1.3rem">
+            <a href="{% url 'core:weather_history_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                {% if is_edit %}Save Changes{% else %}Add Record{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

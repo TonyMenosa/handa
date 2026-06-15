@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Weather Station{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if is_edit %}Edit{% else %}Add{% endif %} Weather Station</h1>
+</div>
+
+<div class="card card-pad" style="max-width:640px">
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Station Name *</label>
+                {{ form.name }}
+                {% if form.name.errors %}<div class="field-err">{{ form.name.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Station ID *
+                    <span class="hint">(unique code, e.g. PAGASA-MNL-001)</span>
+                </label>
+                {{ form.station_id }}
+                {% if form.station_id.errors %}<div class="field-err">{{ form.station_id.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Data Source *</label>
+                {{ form.source }}
+            </div>
+
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Location / Address *</label>
+                {{ form.location }}
+                {% if form.location.errors %}<div class="field-err">{{ form.location.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+                <label>Latitude <span class="hint">(optional)</span></label>
+                {{ form.latitude }}
+            </div>
+
+            <div class="form-group">
+                <label>Longitude <span class="hint">(optional)</span></label>
+                {{ form.longitude }}
+            </div>
+
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                    {{ form.is_active }}
+                    <span>Station is active</span>
+                </label>
+            </div>
+
+        </div>
+
+        <div style="display:flex;gap:.7rem;justify-content:flex-end;margin-top:1.3rem">
+            <a href="{% url 'core:station_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                {% if is_edit %}Save Changes{% else %}Add Station{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

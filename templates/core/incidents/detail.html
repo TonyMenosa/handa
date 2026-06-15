@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.title }} — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .badge-ongoing  { background:#fde8e8; color:#ef5350; }
+    .badge-resolved { background:#e8f5e9; color:#22c55e; }
+    .badge-warning  { background:#fff8e8; color:#f59e0b; }
+    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem; }
+    .detail-field label { display:block; font-size:.72rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.3rem; }
+    .detail-field span { font-size:.9rem; color:var(--text); font-weight:500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ obj.title }}</h1>
+    <div style="display:flex; gap:.6rem">
+        <a href="{% url 'core:incident_update' obj.pk %}" class="btn btn-secondary">Edit</a>
+        <a href="{% url 'core:incident_list' %}" class="btn btn-secondary">Back to List</a>
+    </div>
+</div>
+
+<div class="card card-pad" style="max-width:720px">
+    <div class="detail-grid">
+        <div class="detail-field"><label>Type</label><span>{{ obj.get_type_display }}</span></div>
+        <div class="detail-field"><label>Status</label><span class="badge {{ obj.badge_class }}">{{ obj.get_status_display }}</span></div>
+        <div class="detail-field"><label>Location</label><span>{{ obj.location }}</span></div>
+        <div class="detail-field"><label>Occurred At</label><span>{{ obj.occurred_at|date:"M d, Y H:i" }}</span></div>
+        <div class="detail-field"><label>Rescued Count</label><span>{{ obj.rescued_count }}</span></div>
+        <div class="detail-field"><label>Evacuation Centers</label><span>{{ obj.evacuation_centers }}</span></div>
+        <div class="detail-field"><label>Reported By</label><span>{{ obj.reported_by|default:"—" }}</span></div>
+        <div class="detail-field"><label>Logged At</label><span>{{ obj.created_at|date:"M d, Y H:i" }}</span></div>
+    </div>
+    {% if obj.description %}
+    <div class="detail-field">
+        <label>Description</label>
+        <span style="font-weight:400; line-height:1.6">{{ obj.description }}</span>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

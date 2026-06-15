@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Map Site{% endblock %}
+
+{% block extra_styles %}
+<style>
+    #previewMap { width:100%; height:240px; border-radius:10px; border:1.5px solid var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{% if is_edit %}Edit{% else %}Add{% endif %} Map Site</h1>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;max-width:900px">
+
+    <div class="card card-pad">
+        <form method="POST" id="siteForm">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                <div class="form-group" style="grid-column:1/-1">
+                    <label>Layer *</label>
+                    {{ form.layer }}
+                </div>
+                <div class="form-group" style="grid-column:1/-1">
+                    <label>Site Name *</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}<div class="field-err">{{ form.name.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label>Latitude *</label>
+                    {{ form.latitude }}
+                    {% if form.latitude.errors %}<div class="field-err">{{ form.latitude.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label>Longitude *</label>
+                    {{ form.longitude }}
+                    {% if form.longitude.errors %}<div class="field-err">{{ form.longitude.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label>Risk Level</label>
+                    {{ form.risk_level }}
+                </div>
+                <div class="form-group">
+                    <label>Capacity</label>
+                    {{ form.capacity }}
+                </div>
+                <div class="form-group" style="grid-column:1/-1">
+                    <label>Address</label>
+                    {{ form.address }}
+                </div>
+                <div class="form-group" style="grid-column:1/-1">
+                    <label>Notes</label>
+                    {{ form.notes }}
+                </div>
+                <div class="form-group">
+                    <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                        {{ form.is_active }}<span>Active (show on map)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:.7rem;justify-content:flex-end;margin-top:1.3rem">
+                <a href="{% url 'core:gis_map' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    {% if is_edit %}Save Changes{% else %}Add Site{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Preview map -->
+    <div class="card card-pad">
+        <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:.88rem;margin-bottom:.8rem">
+            📍 Location Preview
+        </div>
+        <div id="previewMap"></div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:.6rem;text-align:center">
+            Click on the map to set coordinates automatically.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const initLat = parseFloat(document.getElementById('id_latitude').value)  || 14.5995;
+const initLng = parseFloat(document.getElementById('id_longitude').value) || 120.9842;
+
+const pmap = L.map('previewMap', { zoomControl: true }).setView([initLat, initLng], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(pmap);
+
+let marker = null;
+
+function placeMarker(lat, lng) {
+    if (marker) pmap.removeLayer(marker);
+    marker = L.marker([lat, lng]).addTo(pmap);
+    document.getElementById('id_latitude').value  = lat.toFixed(7);
+    document.getElementById('id_longitude').value = lng.toFixed(7);
+}
+
+// Place initial marker if editing
+if (!isNaN(initLat)) placeMarker(initLat, initLng);
+
+// Click on map to set coords
+pmap.on('click', e => {
+    placeMarker(e.latlng.lat, e.latlng.lng);
+});
+
+// Update map when user types coords manually
+['id_latitude','id_longitude'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+        const lat = parseFloat(document.getElementById('id_latitude').value);
+        const lng = parseFloat(document.getElementById('id_longitude').value);
+        if (!isNaN(lat) && !isNaN(lng)) {
+            pmap.setView([lat, lng], 14);
+            placeMarker(lat, lng);
+        }
+    });
+});
+</script>
+{% endblock %}

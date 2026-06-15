@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}AI Decision Support — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .ai-grid { display:grid; grid-template-columns:1fr 1.3fr; gap:1.2rem; }
+    @media(max-width:1000px){ .ai-grid{grid-template-columns:1fr} }
+
+    .ai-banner {
+        background:linear-gradient(135deg, var(--navy-light), var(--navy));
+        border-radius:14px; padding:1.3rem 1.5rem; color:#fff; margin-bottom:1.2rem;
+        display:flex; align-items:center; gap:1rem;
+    }
+    .ai-banner-icon { width:46px; height:46px; border-radius:12px; background:rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .ai-banner h2 { font-family:'Sora',sans-serif; font-size:1.05rem; font-weight:700; margin-bottom:.2rem; }
+    .ai-banner p { font-size:.8rem; color:rgba(255,255,255,.65); line-height:1.5; }
+
+    /* Result panel */
+    .result-empty { text-align:center; padding:3rem 1rem; color:var(--muted); }
+    .gauge-circle {
+        width:160px; height:160px; border-radius:50%; margin:0 auto 1rem;
+        display:flex; align-items:center; justify-content:center; position:relative;
+        background:conic-gradient(var(--gauge-color, #1a73e8) calc(var(--gauge-pct, 50) * 1%), var(--border) 0);
+    }
+    .gauge-inner { width:128px; height:128px; border-radius:50%; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .gauge-num { font-family:'Sora',sans-serif; font-size:1.8rem; font-weight:800; color:var(--text); }
+    .gauge-sub { font-size:.68rem; color:var(--muted); margin-top:.1rem; }
+
+    .level-pill { display:inline-block; padding:.25rem .85rem; border-radius:20px; font-size:.78rem; font-weight:700; }
+    .level-pill.Low       { background:#e8f5e9; color:#22c55e; }
+    .level-pill.Moderate  { background:#fff8e8; color:#f59e0b; }
+    .level-pill.High      { background:#fde8e8; color:#ef5350; }
+    .level-pill.Very\ High{ background:#b71c1c; color:#fff; }
+
+    .priority-pill { display:inline-block; padding:.2rem .65rem; border-radius:20px; font-size:.7rem; font-weight:700; text-transform:uppercase; }
+    .priority-pill.low      { background:#e8f5e9; color:#22c55e; }
+    .priority-pill.medium   { background:#fff8e8; color:#f59e0b; }
+    .priority-pill.high     { background:#fde8e8; color:#ef5350; }
+    .priority-pill.critical { background:#b71c1c; color:#fff; }
+
+    .recommendation-box {
+        background:var(--bg); border:1.5px solid var(--border); border-radius:11px;
+        padding:1rem 1.2rem; margin-top:1rem; font-size:.85rem; line-height:1.6;
+    }
+    .alert-draft {
+        background:#fff8e8; border:1.5px solid #fde8c0; border-radius:11px;
+        padding:1rem 1.2rem; margin-top:1rem; font-size:.85rem; line-height:1.6; white-space:pre-line;
+    }
+
+    .feature-row { display:flex; justify-content:space-between; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--border); font-size:.82rem; }
+    .feature-row:last-child { border-bottom:none; }
+    .contrib-bar { width:80px; height:6px; border-radius:4px; background:var(--border); overflow:hidden; }
+    .contrib-fill { height:100%; border-radius:4px; }
+    .contrib-fill.pos { background:#ef5350; }
+    .contrib-fill.neg { background:#22c55e; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>AI Decision Support</h1></div>
+
+<div class="ai-banner">
+    <div class="ai-banner-icon">
+        <svg width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/></svg>
+    </div>
+    <div>
+        <h2>HANDA-RiskNet — AI Risk Prediction Model</h2>
+        <p>
+            Local logistic-regression model (provider: <strong>{{ ai_provider }}</strong>) that converts live sensor
+            readings — rainfall, wind speed, humidity, elevation, soil saturation — into a 0–1 risk index and
+            generates a recommended response action. Every prediction is logged below for auditability.
+        </p>
+    </div>
+</div>
+
+<div class="ai-grid">
+    {# ── Input form ── #}
+    <div class="card card-pad">
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:.92rem; margin-bottom:1rem">Run New Assessment</div>
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Location *</label>
+                {{ form.location }}
+            </div>
+            <div class="form-group">
+                <label>Hazard Type *</label>
+                {{ form.hazard_type }}
+            </div>
+            <div class="form-group">
+                <label>{{ form.rainfall_mm.label }}</label>
+                {{ form.rainfall_mm }}
+            </div>
+            <div class="form-group">
+                <label>{{ form.wind_speed_kmh.label }}</label>
+                {{ form.wind_speed_kmh }}
+            </div>
+            <div class="form-group">
+                <label>{{ form.humidity_pct.label }}</label>
+                {{ form.humidity_pct }}
+            </div>
+            <div class="form-group">
+                <label>{{ form.elevation_m.label }}</label>
+                {{ form.elevation_m }}
+            </div>
+            <div class="form-group">
+                <label>{{ form.soil_saturation_pct.label }}</label>
+                {{ form.soil_saturation_pct }}
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/></svg>
+                Run AI Assessment
+            </button>
+        </form>
+    </div>
+
+    {# ── Result ── #}
+    <div class="card card-pad">
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:.92rem; margin-bottom:1rem">Assessment Result</div>
+
+        {% if result %}
+        {% with pred=result.prediction rec=result.recommendation %}
+        <div style="text-align:center">
+            <div class="gauge-circle" style="--gauge-pct:{% widthratio pred.risk_index 1 100 %}; --gauge-color: {% if pred.risk_level == 'Very High' %}#b71c1c{% elif pred.risk_level == 'High' %}#ef5350{% elif pred.risk_level == 'Moderate' %}#f59e0b{% else %}#22c55e{% endif %};">
+                <div class="gauge-inner">
+                    <div class="gauge-num">{{ pred.risk_index }}</div>
+                    <div class="gauge-sub">RISK INDEX</div>
+                </div>
+            </div>
+            <span class="level-pill {{ pred.risk_level }}">{{ pred.risk_level }} Risk</span>
+            <div style="font-size:.78rem; color:var(--muted); margin-top:.6rem">Confidence: <strong style="color:var(--text)">{{ pred.confidence }}%</strong></div>
+        </div>
+
+        <div style="margin-top:1.3rem">
+            <div style="font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.5rem">
+                Feature Contributions
+            </div>
+            {% for key, val in pred.contributions.items %}
+            <div class="feature-row">
+                <span>{{ key|cut:"_"|title }}</span>
+                <div style="display:flex; align-items:center; gap:.5rem">
+                    <div class="contrib-bar">
+                        <div class="contrib-fill {% if val >= 0 %}pos{% else %}neg{% endif %}" style="width:{% widthratio val|default:0 1 100 %}%; max-width:100%"></div>
+                    </div>
+                    <span style="font-weight:600; min-width:50px; text-align:right">{{ val|floatformat:3 }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="margin-top:1rem">
+            <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:.5rem">
+                <span style="font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em">Recommendation</span>
+                <span class="priority-pill {{ rec.priority }}">{{ rec.priority }}</span>
+            </div>
+            <div class="recommendation-box">{{ rec.recommendation_text }}</div>
+        </div>
+
+        <div style="margin-top:1rem">
+            <div style="font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.5rem">
+                Suggested Alert
+            </div>
+            <div class="alert-draft"><strong>{{ rec.alert_title }}</strong>
+
+{{ rec.alert_message }}</div>
+            <div style="margin-top:.7rem; text-align:right">
+                <a href="{% url 'core:alert_create' %}" class="btn btn-secondary" style="font-size:.78rem; padding:.4rem .9rem">Create Alert from this →</a>
+            </div>
+        </div>
+        {% endwith %}
+
+        {% else %}
+        <div class="result-empty">
+            <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="opacity:.3; margin:0 auto 1rem; display:block"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/></svg>
+            <p>Fill in the sensor values on the left and run an assessment to see AI-generated risk predictions and recommendations here.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{# ── History ── #}
+<div class="card" style="margin-top:1.2rem">
+    <div class="card-pad" style="padding-bottom:1rem">
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:.9rem">Recent AI Assessments</div>
+    </div>
+    <table>
+        <thead><tr><th>Location</th><th>Hazard</th><th>Risk Index</th><th>Level</th><th>Confidence</th><th>Recommendation</th><th>Date</th></tr></thead>
+        <tbody>
+            {% for p in history %}
+            <tr>
+                <td style="font-weight:500">{{ p.location }}</td>
+                <td>{{ p.get_hazard_type_display }}</td>
+                <td>{{ p.predicted_risk_index }}</td>
+                <td><span class="level-pill {{ p.predicted_risk_level }}">{{ p.predicted_risk_level }}</span></td>
+                <td>{{ p.confidence }}%</td>
+                <td style="color:var(--muted); max-width:300px">
+                    {% with rec=p.recommendations.first %}
+                    {% if rec %}<span class="priority-pill {{ rec.priority }}">{{ rec.priority }}</span> {{ rec.recommendation_text|truncatechars:60 }}{% else %}—{% endif %}
+                    {% endwith %}
+                </td>
+                <td style="color:var(--muted); white-space:nowrap">{{ p.created_at|date:"M d, H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--muted)">No assessments run yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

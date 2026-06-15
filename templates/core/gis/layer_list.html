@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}GIS Layers — HANDA WDDSS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>GIS Layers</h1>
+    <div style="display:flex;gap:.6rem">
+        <a href="{% url 'core:gis_map' %}" class="btn btn-secondary">← Back to Map</a>
+        <a href="{% url 'core:gis_layer_create' %}" class="btn btn-primary">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Layer
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr><th>Layer</th><th>Type</th><th>Color</th><th>Sites</th><th>Visible</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for layer in layers %}
+            <tr>
+                <td>
+                    <div style="font-weight:600">{{ layer.name }}</div>
+                    {% if layer.description %}
+                    <div style="font-size:.75rem; color:var(--muted)">{{ layer.description|truncatechars:50 }}</div>
+                    {% endif %}
+                </td>
+                <td>{{ layer.get_layer_type_display }}</td>
+                <td>
+                    <div style="display:flex;align-items:center;gap:.5rem">
+                        <div style="width:20px;height:20px;border-radius:5px;background:{{ layer.color }};border:1px solid var(--border)"></div>
+                        <span style="font-family:monospace;font-size:.78rem;color:var(--muted)">{{ layer.color }}</span>
+                    </div>
+                </td>
+                <td>
+                    <span style="font-family:'Sora',sans-serif;font-weight:700">{{ layer.sites.count }}</span>
+                    <span style="font-size:.75rem;color:var(--muted)"> sites</span>
+                </td>
+                <td>
+                    {% if layer.is_visible %}
+                    <span class="badge" style="background:#e8f5e9;color:#22c55e">Visible</span>
+                    {% else %}
+                    <span class="badge" style="background:#f3f4f6;color:#7a8aaa">Hidden</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display:flex;gap:.35rem">
+                        <a href="{% url 'core:gis_layer_update' layer.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="{% url 'core:gis_layer_delete' layer.pk %}" class="btn btn-danger" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center;padding:2.5rem;color:var(--muted)">
+                No layers yet. <a href="{% url 'core:gis_layer_create' %}" style="color:var(--blue)">Create the first layer →</a>
+            </td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

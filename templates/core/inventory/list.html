@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Resource Inventory — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .sum-cards { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.2rem; }
+    .sum-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.1rem 1.2rem; box-shadow:0 2px 10px rgba(15,27,51,.05); }
+    .sum-label { font-size:.78rem; color:var(--muted); margin-bottom:.4rem; font-weight:500; }
+    .sum-value { font-family:'Sora',sans-serif; font-size:1.7rem; font-weight:800; color:var(--text); margin-bottom:.3rem; }
+    .sum-status { font-size:.74rem; font-weight:700; color:#22c55e; }
+
+    .status-pill { display:inline-block; padding:.2rem .65rem; border-radius:20px; font-size:.7rem; font-weight:700; }
+    .status-pill.good     { background:#e8f5e9; color:#22c55e; }
+    .status-pill.low      { background:#fff8e8; color:#f59e0b; }
+    .status-pill.critical { background:#fde8e8; color:#ef5350; }
+    @media(max-width:900px){ .sum-cards{grid-template-columns:repeat(2,1fr)} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Resource Inventory</h1>
+    <a href="{% url 'core:inventory_create' %}" class="btn btn-primary">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Item
+    </a>
+</div>
+
+<div class="sum-cards">
+    {% for s in summary %}
+    {% if s.item %}
+    <div class="sum-card">
+        <div class="sum-label">{{ s.label }}</div>
+        <div class="sum-value">{{ s.item.available_quantity }}</div>
+        <div class="sum-status">{{ s.item.status }}</div>
+    </div>
+    {% endif %}
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-pad" style="padding-bottom:1rem">
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:.9rem; margin-bottom:.8rem">Inventory List</div>
+        <form method="GET" class="filters">
+            <select name="category">
+                <option value="">All Categories</option>
+                {% for val, label in category_choices %}
+                <option value="{{ val }}" {% if category == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:.45rem 1rem">Filter</button>
+            {% if category %}<a href="{% url 'core:inventory_list' %}" style="font-size:.78rem; color:var(--muted)">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <table>
+        <thead><tr><th>Item</th><th>Category</th><th>Total</th><th>Available</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td style="font-weight:500">{{ item.name }}</td>
+                <td style="color:var(--muted)">{{ item.category }}</td>
+                <td>{{ item.total_quantity }} {{ item.unit }}</td>
+                <td>{{ item.available_quantity }} {{ item.unit }}</td>
+                <td><span class="status-pill {{ item.status_class }}">{{ item.status }}</span></td>
+                <td>
+                    <div style="display:flex; gap:.35rem">
+                        <a href="{% url 'core:inventory_update' item.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="{% url 'core:inventory_delete' item.pk %}" class="btn btn-danger" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--muted)">No inventory items yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

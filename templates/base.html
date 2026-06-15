@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HANDA WDDSS{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:       #0f1b33;
+            --navy-light: #1e2e55;
+            --blue:       #1a73e8;
+            --accent:     #4fc3f7;
+            --bg:         #f0f3fa;
+            --card:       #ffffff;
+            --border:     #e2e8f4;
+            --text:       #1a2540;
+            --muted:      #7a8aaa;
+            --green:      #22c55e;
+            --amber:      #f59e0b;
+            --red:        #ef5350;
+            --sidebar-w:  220px;
+        }
+        html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); }
+        .app { display: flex; min-height: 100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-w); position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+            background: linear-gradient(180deg, var(--navy-light) 0%, var(--navy) 55%, #0a1220 100%);
+            display: flex; flex-direction: column;
+            padding: 1.2rem 0; box-shadow: 4px 0 24px rgba(10,18,32,.18);
+        }
+        .s-brand { display:flex; align-items:center; gap:.7rem; padding: 0 1.3rem 1.5rem; }
+        .s-logo {
+            width: 38px; height: 38px; border-radius: 11px; flex-shrink:0;
+            background: linear-gradient(135deg, var(--blue), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 14px rgba(79,195,247,.28);
+        }
+        .s-brand-text { color:#fff; font-family:'Sora',sans-serif; font-weight:800; font-size:1.05rem; letter-spacing:-.01em; }
+        .s-brand-sub { color:rgba(255,255,255,.4); font-size:.68rem; font-weight:500; }
+
+        .s-nav { display: flex; flex-direction: column; gap:.15rem; padding: 0 .8rem; flex:1; overflow-y:auto; }
+        .s-section-label { color:rgba(255,255,255,.32); font-size:.65rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; padding: 1rem .6rem .35rem; }
+        .s-link {
+            display:flex; align-items:center; gap:.75rem;
+            padding: .6rem .8rem; border-radius: 10px;
+            color: rgba(255,255,255,.55); text-decoration: none; font-size:.85rem; font-weight:500;
+            transition: background .18s, color .18s;
+        }
+        .s-link svg { flex-shrink:0; }
+        .s-link:hover  { background: rgba(255,255,255,.06); color: rgba(255,255,255,.9); }
+        .s-link.active { background: var(--blue); color: #fff; box-shadow: 0 4px 14px rgba(26,115,232,.35); }
+
+        .s-footer { padding: .8rem; border-top:1px solid rgba(255,255,255,.08); margin-top:.5rem; }
+        .s-user { display:flex; align-items:center; gap:.65rem; padding:.5rem .6rem; }
+        .s-avatar { width:34px; height:34px; border-radius:50%; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.75rem; flex-shrink:0; }
+        .s-user-info { overflow:hidden; flex:1; }
+        .s-user-name { color:#fff; font-size:.8rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .s-user-role { color:rgba(255,255,255,.4); font-size:.7rem; }
+        .s-logout {
+            display:flex; align-items:center; gap:.6rem; width:100%; margin-top:.3rem;
+            padding:.55rem .8rem; border-radius:10px; border:none; cursor:pointer;
+            background:none; color:rgba(255,255,255,.5); font-size:.8rem; font-weight:500;
+            font-family:'DM Sans',sans-serif; transition:background .18s, color .18s;
+        }
+        .s-logout:hover { background:rgba(239,83,80,.16); color:#ef9090; }
+
+        /* ── Main ── */
+        .main { margin-left: var(--sidebar-w); flex: 1; padding: 1.8rem 2rem; min-width:0; }
+
+        /* ── Toasts ── */
+        .toast-wrap { position: fixed; top: 1.2rem; right: 1.5rem; z-index: 9999; display:flex; flex-direction:column; gap:.6rem; }
+        .toast {
+            padding: .7rem 1.2rem; border-radius: 10px; max-width:380px;
+            font-size: .84rem; font-weight: 600; display: flex; align-items: center; gap: .5rem;
+            box-shadow: 0 4px 18px rgba(0,0,0,.15); animation: slideIn .3s ease;
+        }
+        .toast.success { background: #22c55e; color: #fff; }
+        .toast.error, .toast.danger { background: #ef5350; color: #fff; }
+        .toast.info, .toast.debug { background: var(--blue); color: #fff; }
+        .toast.warning { background: #f59e0b; color:#fff; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+        /* ── Shared form styles ── */
+        .form-input, .form-select, .form-textarea {
+            width:100%; border:1.5px solid var(--border); border-radius:9px;
+            padding:.58rem .85rem; font-family:'DM Sans',sans-serif; font-size:.85rem;
+            color:var(--text); background:var(--bg); outline:none;
+            transition:border-color .2s, box-shadow .2s;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color:var(--blue); background:#fff; box-shadow:0 0 0 3px rgba(26,115,232,.10);
+        }
+        .form-textarea { resize:vertical; min-height:90px; }
+        .form-checkbox-group { display:flex; flex-wrap:wrap; gap:.6rem; }
+        .form-checkbox-group label { display:flex; align-items:center; gap:.4rem; font-size:.82rem; font-weight:500;
+            padding:.45rem .8rem; border:1.5px solid var(--border); border-radius:9px; cursor:pointer; background:var(--bg); }
+        .form-group { display:flex; flex-direction:column; gap:.4rem; margin-bottom:1rem; }
+        .form-group label { font-size:.78rem; font-weight:600; color:var(--text); }
+        .field-err { font-size:.73rem; color:#ef5350; }
+        .hint { font-size:.72rem; color:var(--muted); }
+
+        /* ── Buttons ── */
+        .btn { display:inline-flex; align-items:center; gap:.45rem; padding:.58rem 1.3rem; border-radius:9px;
+               font-family:'Sora',sans-serif; font-size:.84rem; font-weight:600; cursor:pointer;
+               border:none; text-decoration:none; transition:all .18s; }
+        .btn-primary { background:var(--blue); color:#fff; box-shadow:0 4px 14px rgba(26,115,232,.28); }
+        .btn-primary:hover { background:#1457cc; transform:translateY(-1px); }
+        .btn-secondary { background:var(--bg); color:var(--muted); border:1.5px solid var(--border); }
+        .btn-secondary:hover { background:var(--border); }
+        .btn-danger { background:#fde8e8; color:#ef5350; }
+        .btn-danger:hover { background:#ef5350; color:#fff; }
+
+        /* ── Cards / Tables shared ── */
+        .card { background:var(--card); border:1px solid var(--border); border-radius:14px;
+                box-shadow:0 2px 10px rgba(15,27,51,.05); margin-bottom:1.2rem; }
+        .card-pad { padding:1.3rem 1.5rem; }
+        .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.3rem; flex-wrap:wrap; gap:1rem; }
+        .page-header h1 { font-family:'Sora',sans-serif; font-size:1.35rem; font-weight:700; color:var(--text); letter-spacing:-.02em; }
+
+        table { width:100%; border-collapse:collapse; }
+        thead th { font-size:.7rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;
+                   padding:.6rem .9rem; text-align:left; border-bottom:1.5px solid var(--border); background:var(--bg); white-space:nowrap; }
+        tbody tr { border-bottom:1px solid var(--border); transition:background .15s; }
+        tbody tr:last-child { border-bottom:none; }
+        tbody tr:hover { background:#f8f9ff; }
+        tbody td { padding:.7rem .9rem; font-size:.82rem; color:var(--text); }
+
+        .badge { display:inline-flex; align-items:center; gap:.35rem; padding:.2rem .65rem; border-radius:20px; font-size:.69rem; font-weight:700; }
+
+        /* Filters */
+        .filters { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; }
+        .filters input, .filters select {
+            border:1.5px solid var(--border); border-radius:9px; padding:.45rem .8rem;
+            font-family:'DM Sans',sans-serif; font-size:.82rem; color:var(--text); background:var(--card);
+            outline:none; transition:border-color .2s;
+        }
+        .filters input:focus, .filters select:focus { border-color:var(--blue); }
+
+        @media(max-width:900px){
+            .sidebar { width:64px; }
+            .s-brand-text, .s-brand-sub, .s-link span, .s-section-label, .s-user-info, .s-logout span { display:none; }
+            .s-link { justify-content:center; }
+            .main { margin-left:64px; }
+        }
+    </style>
+    {% block extra_styles %}{% endblock %}
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="s-brand">
+            <div class="s-logo">
+                <svg width="20" height="20" viewBox="0 0 38 38" fill="none">
+                    <path d="M19 4C13.1 4 8.3 8.1 7.2 13.6 4.3 14.4 2 17.1 2 20.4 2 24.1 5 27 8.7 27H29.3C33 27 36 24.1 36 20.4 36 17.1 33.7 14.4 30.8 13.6 29.7 8.1 24.9 4 19 4Z" fill="white" fill-opacity=".28"/>
+                    <path d="M21.5 13L15 21.5H19.5L17 30L25 19H20L21.5 13Z" fill="white"/>
+                </svg>
+            </div>
+            <div>
+                <div class="s-brand-text">HANDA</div>
+                <div class="s-brand-sub">WDDSS</div>
+            </div>
+        </div>
+
+        <nav class="s-nav">
+            <a href="{% url 'core:dashboard' %}" class="s-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="s-section-label">Monitoring</div>
+            <a href="{% url 'core:incident_list' %}" class="s-link {% if 'incident' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <span>Incidents</span>
+            </a>
+            <a href="{% url 'core:sensor_list' %}" class="s-link {% if 'sensor' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>Weather Data</span>
+            </a>
+            <a href="{% url 'core:risk_list' %}" class="s-link {% if 'risk' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>Risk Assessment</span>
+            </a>
+            <a href="{% url 'ai_engine:dashboard' %}" class="s-link {% if request.resolver_match.app_name == 'ai_engine' %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4l3 3"/></svg>
+                <span>AI Decision Support</span>
+            </a>
+
+            <a href="{% url 'core:gis_map' %}" class="s-link {% if 'gis' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                <span>GIS Mapping</span>
+            </a>
+            <a href="{% url 'core:weather_history_dashboard' %}" class="s-link {% if 'weather' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 11.5-14h.5"/><path d="M17 3l2 2-2 2"/><path d="M19 5H9.5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+                <span>Weather History</span>
+            </a>
+
+            <div class="s-section-label">Response</div>
+            <a href="{% url 'core:alert_list' %}" class="s-link {% if 'alert' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                <span>Emergency Alerts</span>
+            </a>
+            <a href="{% url 'core:rescue_list' %}" class="s-link {% if 'rescue' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                <span>Rescue Units</span>
+            </a>
+            <a href="{% url 'core:inventory_list' %}" class="s-link {% if 'inventory' in request.resolver_match.url_name %}active{% endif %}">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                <span>Inventory</span>
+            </a>
+        </nav>
+
+        <div class="s-footer">
+            <div class="s-user">
+                <div class="s-avatar">{{ user.avatar_initials }}</div>
+                <div class="s-user-info">
+                    <div class="s-user-name">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="s-user-role">{{ user.get_role_display }}</div>
+                </div>
+            </div>
+            <form method="POST" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="s-logout">
+                    <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+        {% if messages %}
+        <div class="toast-wrap" id="toastWrap">
+            {% for message in messages %}
+            <div class="toast {{ message.tags }}">
+                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        <script>setTimeout(()=>{const t=document.getElementById('toastWrap');if(t)t.remove()},3500)</script>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

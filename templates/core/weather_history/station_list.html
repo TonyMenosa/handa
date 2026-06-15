@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Weather Stations — HANDA WDDSS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Weather Stations</h1>
+    <div style="display:flex;gap:.6rem">
+        <a href="{% url 'core:weather_history_dashboard' %}" class="btn btn-secondary">← Dashboard</a>
+        <a href="{% url 'core:station_create' %}" class="btn btn-primary">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Station
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <table>
+        <thead>
+            <tr>
+                <th>Station</th>
+                <th>ID</th>
+                <th>Location</th>
+                <th>Source</th>
+                <th>Coordinates</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for station in stations %}
+            <tr>
+                <td style="font-weight:600">{{ station.name }}</td>
+                <td style="font-family:monospace;font-size:.78rem;color:var(--muted)">{{ station.station_id }}</td>
+                <td>{{ station.location }}</td>
+                <td>
+                    <span class="badge" style="background:#e8f0fe;color:#1a73e8">{{ station.source }}</span>
+                </td>
+                <td style="font-family:monospace;font-size:.76rem;color:var(--muted)">
+                    {% if station.latitude %}
+                    {{ station.latitude }}, {{ station.longitude }}
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if station.is_active %}
+                    <span class="badge" style="background:#e8f5e9;color:#22c55e">Active</span>
+                    {% else %}
+                    <span class="badge" style="background:#f3f4f6;color:#7a8aaa">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display:flex;gap:.35rem">
+                        <a href="{% url 'core:weather_history_list' %}?station={{ station.pk }}"
+                           class="btn btn-secondary" style="padding:.3rem .5rem" title="View Records">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </a>
+                        <a href="{% url 'core:station_update' station.pk %}"
+                           class="btn btn-secondary" style="padding:.3rem .5rem" title="Edit">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                        </a>
+                        <a href="{% url 'core:station_delete' station.pk %}"
+                           class="btn btn-danger" style="padding:.3rem .5rem" title="Delete">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"
+                                 stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                            </svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align:center;padding:2.5rem;color:var(--muted)">
+                    No stations yet.
+                    <a href="{% url 'core:station_create' %}" style="color:var(--blue)">Add the first station →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

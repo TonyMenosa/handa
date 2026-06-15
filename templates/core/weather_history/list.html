@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Weather Records — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .cond-icon { font-size:1.1rem; }
+    .pagi { padding:1rem 1.2rem; display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; }
+    .pagi a, .pagi span { padding:.35rem .75rem; border-radius:7px; font-size:.8rem; text-decoration:none; color:var(--text); border:1px solid var(--border); }
+    .pagi a:hover { background:var(--bg); }
+    .pagi .current { background:var(--blue); color:#fff; border-color:var(--blue); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Weather Records</h1>
+    <div style="display:flex;gap:.6rem">
+        <a href="{% url 'core:weather_history_dashboard' %}" class="btn btn-secondary">← Dashboard</a>
+        <a href="{% url 'core:weather_history_create' %}" class="btn btn-primary">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Record
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-pad" style="padding-bottom:1rem">
+        <form method="GET" class="filters">
+            <select name="station">
+                <option value="">All Stations</option>
+                {% for s in stations %}
+                <option value="{{ s.pk }}" {% if station_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="date_from" value="{{ date_from }}" placeholder="From">
+            <input type="date" name="date_to" value="{{ date_to }}" placeholder="To">
+            <button type="submit" class="btn btn-primary" style="padding:.45rem 1rem">Filter</button>
+            {% if station_id or date_from or date_to %}
+            <a href="{% url 'core:weather_history_list' %}" style="font-size:.78rem;color:var(--muted)">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Station</th>
+                <th>Cond.</th>
+                <th>Temp (°C)</th>
+                <th>Rainfall (mm)</th>
+                <th>Humidity (%)</th>
+                <th>Wind (km/h)</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in page_obj %}
+            <tr>
+                <td style="font-weight:600;white-space:nowrap">{{ rec.recorded_date|date:"M d, Y" }}</td>
+                <td>
+                    <div style="font-weight:500">{{ rec.station.name }}</div>
+                    <div style="font-size:.74rem;color:var(--muted)">{{ rec.station.location }}</div>
+                </td>
+                <td>
+                    <span class="cond-icon" title="{{ rec.get_condition_display }}">{{ rec.condition_icon }}</span>
+                </td>
+                <td>
+                    {% if rec.temp_max and rec.temp_min %}
+                    <span style="color:#ef5350">↑{{ rec.temp_max }}</span>
+                    <span style="color:var(--muted)"> / </span>
+                    <span style="color:#1a73e8">↓{{ rec.temp_min }}</span>
+                    {% else %}{{ rec.temp_avg|default:"—" }}{% endif %}
+                </td>
+                <td>
+                    <span style="font-weight:{% if rec.rainfall_mm > 50 %}700{% else %}400{% endif %};color:{% if rec.rainfall_mm > 50 %}#ef5350{% else %}var(--text){% endif %}">
+                        {{ rec.rainfall_mm }}
+                    </span>
+                </td>
+                <td>{{ rec.humidity_avg|default:"—" }}</td>
+                <td>{{ rec.wind_speed_avg|default:rec.wind_speed_max|default:"—" }}</td>
+                <td>
+                    <div style="display:flex;gap:.35rem">
+                        <a href="{% url 'core:weather_history_update' rec.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="{% url 'core:weather_history_delete' rec.pk %}" class="btn btn-danger" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center;padding:2.5rem;color:var(--muted)">
+                No weather records found.
+                <a href="{% url 'core:weather_history_create' %}" style="color:var(--blue)">Add the first record →</a>
+            </td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagi">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&station={{ station_id }}&date_from={{ date_from }}&date_to={{ date_to }}">&laquo;</a>{% endif %}
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}<span class="current">{{ num }}</span>
+            {% else %}<a href="?page={{ num }}&station={{ station_id }}&date_from={{ date_from }}&date_to={{ date_to }}">{{ num }}</a>{% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&station={{ station_id }}&date_from={{ date_from }}&date_to={{ date_to }}">&raquo;</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

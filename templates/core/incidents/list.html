@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Incidents — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .badge-ongoing  { background:#fde8e8; color:#ef5350; }
+    .badge-resolved { background:#e8f5e9; color:#22c55e; }
+    .badge-warning  { background:#fff8e8; color:#f59e0b; }
+    .pagi { padding:1rem 1.2rem; display:flex; gap:.5rem; justify-content:center; }
+    .pagi a, .pagi span { padding:.35rem .75rem; border-radius:7px; font-size:.8rem; text-decoration:none; color:var(--text); border:1px solid var(--border); }
+    .pagi a:hover { background:var(--bg); }
+    .pagi .current { background:var(--blue); color:#fff; border-color:var(--blue); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Incident Monitoring</h1>
+    <a href="{% url 'core:incident_create' %}" class="btn btn-primary">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Report Incident
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-pad" style="padding-bottom:1rem">
+        <form method="GET" class="filters">
+            <input type="text" name="search" placeholder="Search title or location…" value="{{ search }}">
+            <select name="type">
+                <option value="">All Types</option>
+                {% for val, label in type_choices %}
+                <option value="{{ val }}" {% if itype == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <select name="status">
+                <option value="">All Status</option>
+                {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:.45rem 1rem">Filter</button>
+            {% if search or status or itype %}<a href="{% url 'core:incident_list' %}" style="font-size:.78rem; color:var(--muted)">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <table>
+        <thead><tr><th>Title</th><th>Type</th><th>Location</th><th>Status</th><th>Rescued</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+            {% for inc in page_obj %}
+            <tr>
+                <td style="font-weight:500">{{ inc.title }}</td>
+                <td>{{ inc.get_type_display }}</td>
+                <td style="color:var(--muted)">{{ inc.location }}</td>
+                <td><span class="badge {{ inc.badge_class }}">{{ inc.get_status_display }}</span></td>
+                <td>{{ inc.rescued_count }}</td>
+                <td style="color:var(--muted); white-space:nowrap">{{ inc.occurred_at|date:"M d, Y H:i" }}</td>
+                <td>
+                    <div style="display:flex; gap:.35rem">
+                        <a href="{% url 'core:incident_detail' inc.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </a>
+                        <a href="{% url 'core:incident_update' inc.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="{% url 'core:incident_delete' inc.pk %}" class="btn btn-danger" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--muted)">No incidents found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagi">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">&laquo;</a>{% endif %}
+        {% for num in page_obj.paginator.page_range %}
+            {% if num == page_obj.number %}<span class="current">{{ num }}</span>{% else %}<a href="?page={{ num }}">{{ num }}</a>{% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">&raquo;</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

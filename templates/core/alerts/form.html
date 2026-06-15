@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit{% else %}New{% endif %} Alert{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>{% if is_edit %}Edit{% else %}New{% endif %} Emergency Alert</h1></div>
+
+<div class="card card-pad" style="max-width:720px">
+    <form method="POST">
+        {% csrf_token %}
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Title *</label>
+                {{ form.title }}
+                {% if form.title.errors %}<div class="field-err">{{ form.title.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Message *</label>
+                {{ form.message }}
+                {% if form.message.errors %}<div class="field-err">{{ form.message.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label>Alert Level *</label>
+                {{ form.level }}
+            </div>
+            <div class="form-group">
+                <label>Status *</label>
+                {{ form.status }}
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Send Alert To</label>
+                {{ form.channels }}
+            </div>
+            <div class="form-group">
+                <label>Issued At *</label>
+                {{ form.issued_at }}
+                {% if form.issued_at.errors %}<div class="field-err">{{ form.issued_at.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="form-group">
+                <label>Expires At <span class="hint">(optional)</span></label>
+                {{ form.expires_at }}
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+                <label>Affected Area</label>
+                {{ form.affected_area }}
+            </div>
+        </div>
+
+        <div style="display:flex; gap:.7rem; justify-content:flex-end; margin-top:1.3rem">
+            <a href="{% url 'core:alert_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                {% if is_edit %}Save Changes{% else %}Create Alert{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

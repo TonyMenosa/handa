@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}AI Prediction #{{ prediction.pk }} — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .level-pill { display:inline-block; padding:.25rem .85rem; border-radius:20px; font-size:.78rem; font-weight:700; }
+    .level-pill.Low       { background:#e8f5e9; color:#22c55e; }
+    .level-pill.Moderate  { background:#fff8e8; color:#f59e0b; }
+    .level-pill.High      { background:#fde8e8; color:#ef5350; }
+    .level-pill.Very\ High{ background:#b71c1c; color:#fff; }
+    .priority-pill { display:inline-block; padding:.2rem .65rem; border-radius:20px; font-size:.7rem; font-weight:700; text-transform:uppercase; }
+    .priority-pill.low      { background:#e8f5e9; color:#22c55e; }
+    .priority-pill.medium   { background:#fff8e8; color:#f59e0b; }
+    .priority-pill.high     { background:#fde8e8; color:#ef5350; }
+    .priority-pill.critical { background:#b71c1c; color:#fff; }
+    .detail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+    .detail-field label { display:block; font-size:.72rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.3rem; }
+    .detail-field span { font-size:.88rem; color:var(--text); font-weight:500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>AI Prediction #{{ prediction.pk }}</h1>
+    <a href="{% url 'ai_engine:dashboard' %}" class="btn btn-secondary">← Back to AI Dashboard</a>
+</div>
+
+<div class="card card-pad" style="max-width:680px; margin-bottom:1.2rem">
+    <div style="text-align:center; margin-bottom:1.3rem">
+        <div style="font-family:'Sora',sans-serif; font-size:2.4rem; font-weight:800; color:var(--text)">
+            {{ prediction.predicted_risk_index }}
+        </div>
+        <div style="color:var(--muted); font-size:.8rem; margin-bottom:.5rem">Risk Index</div>
+        <span class="level-pill {{ prediction.predicted_risk_level }}">{{ prediction.predicted_risk_level }} Risk</span>
+        <div style="font-size:.78rem; color:var(--muted); margin-top:.5rem">Confidence: <strong style="color:var(--text)">{{ prediction.confidence }}%</strong></div>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-field"><label>Location</label><span>{{ prediction.location }}</span></div>
+        <div class="detail-field"><label>Hazard Type</label><span>{{ prediction.get_hazard_type_display }}</span></div>
+        <div class="detail-field"><label>Model</label><span>{{ prediction.model_name }}</span></div>
+        <div class="detail-field"><label>Rainfall (mm)</label><span>{{ prediction.rainfall_mm }}</span></div>
+        <div class="detail-field"><label>Wind Speed (km/h)</label><span>{{ prediction.wind_speed_kmh }}</span></div>
+        <div class="detail-field"><label>Humidity (%)</label><span>{{ prediction.humidity_pct }}</span></div>
+        <div class="detail-field"><label>Elevation (m)</label><span>{{ prediction.elevation_m }}</span></div>
+        <div class="detail-field"><label>Soil Saturation (%)</label><span>{{ prediction.soil_saturation_pct }}</span></div>
+        <div class="detail-field"><label>Assessed At</label><span>{{ prediction.created_at|date:"M d, Y H:i" }}</span></div>
+    </div>
+</div>
+
+{% for rec in prediction.recommendations.all %}
+<div class="card card-pad" style="max-width:680px">
+    <div style="display:flex; align-items:center; gap:.7rem; margin-bottom:.8rem">
+        <div style="font-family:'Sora',sans-serif; font-weight:700; font-size:.9rem">AI Recommendation</div>
+        <span class="priority-pill {{ rec.priority }}">{{ rec.priority }}</span>
+    </div>
+    <p style="font-size:.88rem; line-height:1.65; color:var(--text)">{{ rec.recommendation_text }}</p>
+    <div style="margin-top:1rem; text-align:right">
+        <a href="{% url 'core:alert_create' %}" class="btn btn-primary" style="font-size:.8rem; padding:.45rem 1rem">Create Alert from this →</a>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

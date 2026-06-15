@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Emergency Alerts — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .alert-banner { border-radius:14px; padding:1.3rem 1.5rem; margin-bottom:1.3rem; color:#fff; }
+    .alert-banner.advisory { background:#1a73e8; }
+    .alert-banner.watch    { background:#f59e0b; }
+    .alert-banner.warning  { background:#ef5350; }
+    .alert-banner.critical { background:#b71c1c; }
+    .ab-level { display:flex; align-items:center; gap:.55rem; font-family:'Sora',sans-serif; font-size:1rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.65rem; }
+    .ab-msg { font-size:.9rem; line-height:1.65; margin-bottom:.7rem; white-space:pre-line; }
+    .ab-time { font-size:.76rem; opacity:.75; }
+
+    .level-pill { display:inline-block; padding:.2rem .6rem; border-radius:20px; font-size:.69rem; font-weight:700; }
+    .lp-advisory { background:#e8f0fe; color:#1a73e8; }
+    .lp-watch    { background:#fff8e8; color:#f59e0b; }
+    .lp-warning  { background:#fde8e8; color:#ef5350; }
+    .lp-critical { background:#fde8e8; color:#b71c1c; }
+
+    .status-dot { display:inline-flex; align-items:center; gap:.35rem; font-size:.78rem; }
+    .dot { width:8px; height:8px; border-radius:50%; }
+    .dot.active{background:#22c55e} .dot.sent{background:#1a73e8} .dot.draft{background:#f59e0b} .dot.expired{background:#7a8aaa}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Emergency Alerts</h1>
+    <a href="{% url 'core:alert_create' %}" class="btn btn-primary">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Alert
+    </a>
+</div>
+
+{% if active_alert %}
+<div class="alert-banner {{ active_alert.level }}">
+    <div class="ab-level">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        {{ active_alert.get_level_display }}
+    </div>
+    <div class="ab-msg">{{ active_alert.message }}</div>
+    <div class="ab-time">{{ active_alert.issued_at|date:"M d, Y H:i" }}</div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-pad" style="padding-bottom:1rem">
+        <form method="GET" class="filters">
+            <select name="level">
+                <option value="">All Levels</option>
+                {% for val, label in level_choices %}
+                <option value="{{ val }}" {% if level == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="padding:.45rem 1rem">Filter</button>
+            {% if level %}<a href="{% url 'core:alert_list' %}" style="font-size:.78rem; color:var(--muted)">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <table>
+        <thead><tr><th>Title</th><th>Level</th><th>Status</th><th>Channels</th><th>Issued</th><th>Actions</th></tr></thead>
+        <tbody>
+            {% for alert in page_obj %}
+            <tr>
+                <td style="font-weight:500; max-width:240px">{{ alert.title|truncatechars:45 }}</td>
+                <td><span class="level-pill lp-{{ alert.level }}">{{ alert.get_level_display }}</span></td>
+                <td><span class="status-dot"><span class="dot {{ alert.status }}"></span>{{ alert.get_status_display }}</span></td>
+                <td style="color:var(--muted); font-size:.78rem">{{ alert.channels|join:", " }}</td>
+                <td style="color:var(--muted); white-space:nowrap">{{ alert.issued_at|date:"M d, Y H:i" }}</td>
+                <td>
+                    <div style="display:flex; gap:.35rem">
+                        <a href="{% url 'core:alert_detail' alert.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </a>
+                        <a href="{% url 'core:alert_update' alert.pk %}" class="btn btn-secondary" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </a>
+                        <a href="{% url 'core:alert_delete' alert.pk %}" class="btn btn-danger" style="padding:.3rem .5rem">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center; padding:2rem; color:var(--muted)">No alerts yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

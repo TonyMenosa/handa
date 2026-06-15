@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Historical Weather Data — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .wh-grid { display:grid; grid-template-columns:280px 1fr; gap:1.2rem; }
+    @media(max-width:900px){ .wh-grid{grid-template-columns:1fr} }
+
+    /* Station selector panel */
+    .station-panel { display:flex; flex-direction:column; gap:1rem; }
+    .station-card {
+        background:var(--card); border:1.5px solid var(--border); border-radius:14px;
+        padding:.85rem 1.1rem; cursor:pointer; transition:all .18s; text-decoration:none;
+        display:block;
+    }
+    .station-card:hover { border-color:var(--blue); background:#f0f7ff; }
+    .station-card.active { border-color:var(--blue); background:#e8f0fe; }
+    .sc-name { font-family:'Sora',sans-serif; font-weight:700; font-size:.88rem; color:var(--text); margin-bottom:.2rem; }
+    .sc-meta { font-size:.74rem; color:var(--muted); }
+    .sc-badge { display:inline-block; padding:.15rem .5rem; border-radius:20px; font-size:.67rem; font-weight:700; margin-top:.35rem; }
+    .sc-active   { background:#e8f5e9; color:#22c55e; }
+    .sc-inactive { background:#f3f4f6; color:#7a8aaa; }
+
+    /* Stats row */
+    .stats-row { display:grid; grid-template-columns:repeat(6,1fr); gap:.7rem; margin-bottom:1.1rem; }
+    @media(max-width:1100px){ .stats-row{grid-template-columns:repeat(3,1fr)} }
+    .stat-mini { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:.8rem 1rem; box-shadow:0 2px 8px rgba(15,27,51,.04); }
+    .stat-mini-lbl { font-size:.68rem; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:.3rem; }
+    .stat-mini-val { font-family:'Sora',sans-serif; font-size:1.3rem; font-weight:800; color:var(--text); }
+    .stat-mini-unit { font-size:.68rem; color:var(--muted); font-weight:400; }
+
+    /* Chart cards */
+    .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    @media(max-width:1000px){ .chart-grid{grid-template-columns:1fr} }
+    .chart-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.1rem 1.3rem; box-shadow:0 2px 10px rgba(15,27,51,.05); }
+    .chart-title { font-family:'Sora',sans-serif; font-size:.84rem; font-weight:700; color:var(--text); margin-bottom:.9rem; }
+    canvas { max-height:220px; }
+
+    .empty-state { text-align:center; padding:3rem; color:var(--muted); font-size:.88rem; }
+    .empty-state svg { margin:0 auto .8rem; display:block; opacity:.3; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Historical Weather Data</h1>
+    <div style="display:flex;gap:.6rem">
+        <a href="{% url 'core:station_list' %}" class="btn btn-secondary">Manage Stations</a>
+        <a href="{% url 'core:weather_history_list' %}" class="btn btn-secondary">All Records</a>
+        <a href="{% url 'core:weather_history_create' %}" class="btn btn-primary">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Record
+        </a>
+    </div>
+</div>
+
+<div class="wh-grid">
+
+    <!-- ── Station selector ── -->
+    <div class="station-panel">
+        <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:.85rem;color:var(--text)">
+            Weather Stations
+        </div>
+        {% for station in stations %}
+        <a href="?station={{ station.pk }}"
+           class="station-card {% if selected_station.pk == station.pk %}active{% endif %}">
+            <div class="sc-name">{{ station.name }}</div>
+            <div class="sc-meta">{{ station.location }}</div>
+            <div class="sc-meta">{{ station.source }}</div>
+            <span class="sc-badge {% if station.is_active %}sc-active{% else %}sc-inactive{% endif %}">
+                {% if station.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+        </a>
+        {% empty %}
+        <div style="font-size:.82rem; color:var(--muted); text-align:center; padding:1.5rem">
+            No stations yet.
+            <br><a href="{% url 'core:station_create' %}" style="color:var(--blue)">Add a station →</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ── Charts & stats ── -->
+    <div>
+        {% if selected_station and stats %}
+
+        <!-- Stats row -->
+        <div class="stats-row">
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Total Rainfall</div>
+                <div class="stat-mini-val">{{ stats.total_rain }} <span class="stat-mini-unit">mm</span></div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Avg Temp</div>
+                <div class="stat-mini-val">{{ stats.avg_temp }} <span class="stat-mini-unit">°C</span></div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Max Temp</div>
+                <div class="stat-mini-val">{{ stats.max_temp }} <span class="stat-mini-unit">°C</span></div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Min Temp</div>
+                <div class="stat-mini-val">{{ stats.min_temp }} <span class="stat-mini-unit">°C</span></div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Avg Humidity</div>
+                <div class="stat-mini-val">{{ stats.avg_humidity }} <span class="stat-mini-unit">%</span></div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-lbl">Records (30d)</div>
+                <div class="stat-mini-val">{{ stats.record_count }}</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-title">🌧 Daily Rainfall (mm) — Last 30 Days</div>
+                <canvas id="rainfallChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">🌡 Temperature Range (°C)</div>
+                <canvas id="tempChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">💧 Average Humidity (%)</div>
+                <canvas id="humidityChart"></canvas>
+            </div>
+            <div class="chart-card" style="display:flex;flex-direction:column;justify-content:space-between">
+                <div class="chart-title">📊 Station Info</div>
+                <div style="font-size:.84rem;line-height:1.9">
+                    <div><span style="color:var(--muted)">Station:</span> <strong>{{ selected_station.name }}</strong></div>
+                    <div><span style="color:var(--muted)">Location:</span> {{ selected_station.location }}</div>
+                    <div><span style="color:var(--muted)">Source:</span> {{ selected_station.source }}</div>
+                    <div><span style="color:var(--muted)">Station ID:</span> {{ selected_station.station_id }}</div>
+                    {% if selected_station.latitude %}
+                    <div><span style="color:var(--muted)">Coords:</span> {{ selected_station.latitude }}, {{ selected_station.longitude }}</div>
+                    {% endif %}
+                </div>
+                <a href="{% url 'core:weather_history_list' %}?station={{ selected_station.pk }}" class="btn btn-secondary" style="margin-top:1rem;font-size:.78rem">View All Records for this Station →</a>
+            </div>
+        </div>
+
+        {% elif selected_station %}
+        <div class="empty-state">
+            <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <p>No records for <strong>{{ selected_station.name }}</strong> in the last 30 days.</p>
+            <a href="{% url 'core:weather_history_create' %}" class="btn btn-primary" style="margin-top:1rem">Add a weather record</a>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <p>Select a station from the left panel to view historical weather data.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if stats %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const D = {{ chart_data_json|safe }};
+
+const sharedOptions = {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+        x: {
+            ticks: { font:{ size:10 }, maxRotation:45 },
+            grid: { color:'rgba(226,232,244,.5)' }
+        },
+        y: {
+            ticks: { font:{ size:10 } },
+            grid: { color:'rgba(226,232,244,.5)' }
+        }
+    }
+};
+
+// Rainfall bar chart
+new Chart(document.getElementById('rainfallChart'), {
+    type: 'bar',
+    data: {
+        labels: D.dates,
+        datasets: [{
+            data: D.rainfall,
+            backgroundColor: 'rgba(26,115,232,.65)',
+            borderColor: '#1a73e8',
+            borderWidth: 1,
+            borderRadius: 4,
+        }]
+    },
+    options: { ...sharedOptions }
+});
+
+// Temperature range chart
+new Chart(document.getElementById('tempChart'), {
+    type: 'line',
+    data: {
+        labels: D.dates,
+        datasets: [
+            {
+                label: 'Max °C',
+                data: D.temp_max,
+                borderColor: '#ef5350',
+                backgroundColor: 'rgba(239,83,80,.08)',
+                fill: '+1',
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 2,
+            },
+            {
+                label: 'Min °C',
+                data: D.temp_min,
+                borderColor: '#1a73e8',
+                backgroundColor: 'rgba(26,115,232,.06)',
+                fill: false,
+                tension: 0.35,
+                borderWidth: 2,
+                pointRadius: 2,
+            }
+        ]
+    },
+    options: {
+        ...sharedOptions,
+        plugins: {
+            legend: {
+                display: true,
+                labels: { font: { size:11 }, boxWidth:12 }
+            }
+        }
+    }
+});
+
+// Humidity line chart
+new Chart(document.getElementById('humidityChart'), {
+    type: 'line',
+    data: {
+        labels: D.dates,
+        datasets: [{
+            data: D.humidity,
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,.08)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 2,
+            pointRadius: 2,
+        }]
+    },
+    options: { ...sharedOptions }
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,439 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — HANDA WDDSS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:       #0f1b33;
+            --navy-light: #1e3a6e;
+            --blue:       #1a73e8;
+            --gold:       #f5a623;
+            --red:        #e8312a;
+            --bg:         #f0f4fb;
+            --card:       #ffffff;
+            --border:     #dce4f0;
+            --text:       #0f1b33;
+            --muted:      #6b7a99;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+        }
+
+        .page {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        /* ════════════════════════════════════
+           LEFT PANEL — logo + branding
+        ════════════════════════════════════ */
+        .left {
+            background: linear-gradient(160deg, #0f1b33 0%, #1e3a6e 45%, #0d2a5e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 3.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* decorative background rings */
+        .left::before {
+            content: '';
+            position: absolute;
+            width: 600px; height: 600px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,.06);
+            top: -100px; left: -100px;
+            pointer-events: none;
+        }
+        .left::after {
+            content: '';
+            position: absolute;
+            width: 400px; height: 400px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,.04);
+            bottom: -80px; right: -80px;
+            pointer-events: none;
+        }
+
+        /* glowing blob behind the logo */
+        .glow-blob {
+            position: absolute;
+            width: 360px; height: 360px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(26,115,232,.22) 0%, transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -55%);
+            pointer-events: none;
+        }
+
+        .brand-wrap {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Logo image */
+        .logo-img {
+            width: 240px;
+            height: 240px;
+            object-fit: contain;
+            margin-bottom: 1.8rem;
+            /* subtle drop shadow to lift it off the dark background */
+            filter: drop-shadow(0 8px 32px rgba(26,115,232,.35))
+                    drop-shadow(0 2px 8px rgba(0,0,0,.4));
+            animation: floatLogo 4s ease-in-out infinite;
+        }
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-8px); }
+        }
+
+        /* HANDA wordmark */
+        .brand-name {
+            font-family: 'Sora', sans-serif;
+            font-size: 3.2rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: .04em;
+            line-height: 1;
+            margin-bottom: .6rem;
+        }
+        .brand-name span { color: var(--gold); }
+
+        /* Tagline pills row */
+        .tagline-row {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 1.4rem;
+        }
+        .tag-item {
+            display: flex;
+            align-items: center;
+            gap: .38rem;
+            font-size: .68rem;
+            font-weight: 600;
+            color: rgba(255,255,255,.75);
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+        .tag-item svg { opacity: .85; flex-shrink: 0; }
+        .tag-sep {
+            width: 1px; height: 14px;
+            background: rgba(255,255,255,.2);
+        }
+
+        /* Subtitle */
+        .brand-sub {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            color: rgba(255,255,255,.6);
+            line-height: 1.6;
+            max-width: 360px;
+            border-top: 1px solid rgba(255,255,255,.1);
+            padding-top: 1.2rem;
+        }
+        .brand-sub strong { color: rgba(255,255,255,.85); font-weight: 500; }
+
+        /* Bottom badge */
+        .ph-badge {
+            position: absolute;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 24px;
+            padding: .38rem .9rem;
+            font-size: .7rem;
+            color: rgba(255,255,255,.45);
+            white-space: nowrap;
+            z-index: 2;
+        }
+
+        /* ════════════════════════════════════
+           RIGHT PANEL — login form
+        ════════════════════════════════════ */
+        .right {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 2rem;
+            background: var(--bg);
+        }
+
+        .form-card {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .form-header {
+            margin-bottom: 2rem;
+        }
+        .form-header .welcome {
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--blue);
+            text-transform: uppercase;
+            letter-spacing: .1em;
+            margin-bottom: .5rem;
+        }
+        .form-header h2 {
+            font-family: 'Sora', sans-serif;
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -.02em;
+            margin-bottom: .4rem;
+        }
+        .form-header p {
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        /* Mini logo inside form card */
+        .form-brand {
+            display: flex;
+            align-items: center;
+            gap: .55rem;
+            margin-bottom: 1.8rem;
+            padding-bottom: 1.3rem;
+            border-bottom: 1.5px solid var(--border);
+        }
+        .form-brand img {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+        }
+        .form-brand-text .top {
+            font-family: 'Sora', sans-serif;
+            font-weight: 800;
+            font-size: .95rem;
+            color: var(--text);
+            line-height: 1.1;
+        }
+        .form-brand-text .bot {
+            font-size: .68rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .form-group { margin-bottom: 1.1rem; }
+        .form-group label {
+            display: block;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: .42rem;
+        }
+        .form-group input {
+            width: 100%;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: .7rem 1rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: .88rem;
+            color: var(--text);
+            background: var(--card);
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .form-group input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(26,115,232,.12);
+        }
+        .field-err {
+            font-size: .74rem;
+            color: var(--red);
+            margin-top: .3rem;
+        }
+
+        .alert-error {
+            background: #fde8e8;
+            color: #c0392b;
+            border: 1px solid #fca5a5;
+            border-radius: 9px;
+            padding: .65rem .9rem;
+            font-size: .82rem;
+            margin-bottom: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        .btn-login {
+            width: 100%;
+            background: linear-gradient(135deg, var(--blue), #1457cc);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: .8rem;
+            font-family: 'Sora', sans-serif;
+            font-size: .9rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: .01em;
+            box-shadow: 0 4px 16px rgba(26,115,232,.35);
+            transition: opacity .18s, transform .12s;
+            margin-top: .3rem;
+        }
+        .btn-login:hover  { opacity: .92; transform: translateY(-1px); }
+        .btn-login:active { transform: none; }
+
+        .register-link {
+            text-align: center;
+            margin-top: 1.4rem;
+            font-size: .84rem;
+            color: var(--muted);
+        }
+        .register-link a {
+            color: var(--blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .register-link a:hover { text-decoration: underline; }
+
+        /* ── Responsive ── */
+        @media (max-width: 860px) {
+            .page { grid-template-columns: 1fr; }
+            .left  { padding: 2.5rem 2rem; min-height: 340px; }
+            .logo-img { width: 160px; height: 160px; }
+            .brand-name { font-size: 2.2rem; }
+            .ph-badge { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+
+    <!-- ════════ LEFT — Branding ════════ -->
+    <div class="left">
+        <div class="glow-blob"></div>
+
+        <div class="brand-wrap">
+            <img src="{% static 'logo.png' %}" alt="HANDA Logo" class="logo-img">
+
+            <div class="brand-name">HAND<span>A</span></div>
+
+            <!-- H · A · N · D · A tagline pills -->
+            <div class="tagline-row">
+                <div class="tag-item">
+                    <!-- shield check -->
+                    <svg width="13" height="13" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                    Hazard Assessment
+                </div>
+                <div class="tag-sep"></div>
+                <div class="tag-item">
+                    <!-- map pin -->
+                    <svg width="13" height="13" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Navigation
+                </div>
+                <div class="tag-sep"></div>
+                <div class="tag-item">
+                    <!-- bell -->
+                    <svg width="13" height="13" fill="none" stroke="#f5a623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    Disaster Alert
+                </div>
+                <div class="tag-sep"></div>
+                <div class="tag-item">
+                    <!-- cpu / AI -->
+                    <svg width="13" height="13" fill="none" stroke="#4fc3f7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="15" y1="2" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="22"/><line x1="15" y1="20" x2="15" y2="22"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="2" y1="15" x2="4" y2="15"/><line x1="20" y1="9" x2="22" y2="9"/><line x1="20" y1="15" x2="22" y2="15"/></svg>
+                    Action AI
+                </div>
+            </div>
+
+            <p class="brand-sub">
+                <strong>AI-Powered Weather Forecasting and<br>Rescue Deployment System</strong><br>
+                Real-time disaster monitoring, AI-driven risk assessment, and coordinated emergency response for the Philippines.
+            </p>
+        </div>
+
+        <!-- bottom attribution badge -->
+        <div class="ph-badge">
+            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            Philippine National Disaster Risk Reduction System
+        </div>
+    </div>
+
+    <!-- ════════ RIGHT — Login Form ════════ -->
+    <div class="right">
+        <div class="form-card">
+
+            <!-- Mini logo header inside form -->
+            <div class="form-brand">
+                <img src="{% static 'logo.png' %}" alt="HANDA Logo">
+                <div class="form-brand-text">
+                    <div class="top">HANDA WDDSS</div>
+                    <div class="bot">Weather &amp; Disaster Decision Support System</div>
+                </div>
+            </div>
+
+            <div class="form-header">
+                <div class="welcome">Secure Access</div>
+                <h2>Welcome back</h2>
+                <p>Sign in to your account to access the disaster management platform.</p>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert-error">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="id_username">Username or Email</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                    <div class="field-err">{{ form.username.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="id_password">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                    <div class="field-err">{{ form.password.errors.0 }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn-login">
+                    Sign In to HANDA
+                </button>
+            </form>
+
+            <div class="register-link">
+                Don't have an account? <a href="{% url 'accounts:register' %}">Create one</a>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

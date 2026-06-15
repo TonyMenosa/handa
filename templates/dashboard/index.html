@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.3rem; }
+    .stat-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.2rem 1.3rem; box-shadow:0 2px 10px rgba(15,27,51,.05); }
+    .stat-label { font-size:.72rem; color:var(--muted); font-weight:500; text-transform:uppercase; letter-spacing:.04em; margin-bottom:.5rem; }
+    .stat-value { font-family:'Sora',sans-serif; font-size:2rem; font-weight:800; color:var(--text); line-height:1; }
+    .stat-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:.6rem; }
+
+    .two-col { display:grid; grid-template-columns:1.4fr 1fr; gap:1.2rem; }
+    @media(max-width:1000px){ .two-col{grid-template-columns:1fr} .stats-grid{grid-template-columns:repeat(2,1fr)} }
+
+    .section-title { font-family:'Sora',sans-serif; font-size:.92rem; font-weight:700; color:var(--text); margin-bottom:1rem; }
+    .empty { text-align:center; padding:2rem; color:var(--muted); font-size:.85rem; }
+
+    .badge-ongoing  { background:#fde8e8; color:#ef5350; }
+    .badge-resolved { background:#e8f5e9; color:#22c55e; }
+    .badge-warning  { background:#fff8e8; color:#f59e0b; }
+    .badge-active   { background:#e8f5e9; color:#22c55e; }
+    .badge-critical { background:#fde8e8; color:#b71c1c; }
+    .badge-low      { background:#fde8e8; color:#ef5350; }
+    .badge-good     { background:#e8f5e9; color:#22c55e; }
+    .badge-critical-stock { background:#b71c1c; color:#fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header"><h1>Dashboard</h1></div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fde8e8">
+            <svg width="18" height="18" fill="none" stroke="#ef5350" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="stat-label">Active Incidents</div>
+        <div class="stat-value">{{ active_incidents }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#e8f0fe">
+            <svg width="18" height="18" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <div class="stat-label">Rescued Persons</div>
+        <div class="stat-value">{{ rescued_total }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fff8e8">
+            <svg width="18" height="18" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        </div>
+        <div class="stat-label">Active Alerts</div>
+        <div class="stat-value">{{ active_alerts }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#e8f5e9">
+            <svg width="18" height="18" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg>
+        </div>
+        <div class="stat-label">Rescue Units Available</div>
+        <div class="stat-value">{{ available_units }}</div>
+    </div>
+</div>
+
+<div class="two-col">
+    <div>
+        <div class="card">
+            <div class="card-pad" style="padding-bottom:0">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <div class="section-title" style="margin-bottom:0">Recent Incidents</div>
+                    <a href="{% url 'core:incident_list' %}" style="font-size:.78rem; color:var(--blue); text-decoration:none">View all →</a>
+                </div>
+            </div>
+            {% if recent_incidents %}
+            <table>
+                <thead><tr><th>Title</th><th>Type</th><th>Location</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                    {% for inc in recent_incidents %}
+                    <tr>
+                        <td style="font-weight:500"><a href="{% url 'core:incident_detail' inc.pk %}" style="color:var(--text); text-decoration:none">{{ inc.title }}</a></td>
+                        <td>{{ inc.get_type_display }}</td>
+                        <td style="color:var(--muted)">{{ inc.location }}</td>
+                        <td><span class="badge {{ inc.badge_class }}">{{ inc.get_status_display }}</span></td>
+                        <td style="color:var(--muted); white-space:nowrap">{{ inc.occurred_at|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty">No incidents recorded yet.</div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-pad" style="padding-bottom:0">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <div class="section-title" style="margin-bottom:0">AI High-Risk Areas</div>
+                    <a href="{% url 'ai_engine:dashboard' %}" style="font-size:.78rem; color:var(--blue); text-decoration:none">Run assessment →</a>
+                </div>
+            </div>
+            {% if high_risk_areas %}
+            <table>
+                <thead><tr><th>Location</th><th>Hazard</th><th>Risk Index</th><th>Level</th></tr></thead>
+                <tbody>
+                    {% for r in high_risk_areas %}
+                    <tr>
+                        <td style="font-weight:500">{{ r.location }}</td>
+                        <td>{{ r.get_hazard_type_display }}</td>
+                        <td>{{ r.risk_index }}</td>
+                        <td><span class="badge badge-{{ r.risk_level_class }}">{{ r.risk_level }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty">No high-risk areas detected. Run an AI assessment to populate this list.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-pad" style="padding-bottom:0">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem">
+                    <div class="section-title" style="margin-bottom:0">Recent Alerts</div>
+                    <a href="{% url 'core:alert_list' %}" style="font-size:.78rem; color:var(--blue); text-decoration:none">View all →</a>
+                </div>
+            </div>
+            {% if recent_alerts %}
+            <div style="padding: 0 1.5rem 1.5rem">
+                {% for alert in recent_alerts %}
+                <div style="padding:.7rem 0; border-bottom:1px solid var(--border)">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.2rem">
+                        <span style="font-weight:600; font-size:.85rem">{{ alert.title }}</span>
+                        <span class="badge badge-{{ alert.level }}">{{ alert.get_level_display }}</span>
+                    </div>
+                    <div style="font-size:.76rem; color:var(--muted)">{{ alert.issued_at|date:"M d, Y H:i" }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty">No alerts issued yet.</div>
+            {% endif %}
+        </div>
+
+        <div class="card card-pad">
+            <div class="section-title">Inventory Snapshot</div>
+            {% if low_stock_items %}
+            {% for item in low_stock_items|slice:":5" %}
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:.5rem 0; border-bottom:1px solid var(--border); font-size:.83rem">
+                <span>{{ item.name }}</span>
+                <span style="font-weight:700">{{ item.available_quantity }}/{{ item.total_quantity }}</span>
+            </div>
+            {% endfor %}
+            <div style="margin-top:.8rem; text-align:right">
+                <a href="{% url 'core:inventory_list' %}" style="font-size:.78rem; color:var(--blue); text-decoration:none">Manage inventory →</a>
+            </div>
+            {% else %}
+            <div class="empty">No inventory items yet.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

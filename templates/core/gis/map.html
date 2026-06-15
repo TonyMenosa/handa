@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}GIS Mapping — HANDA WDDSS{% endblock %}
+
+{% block extra_styles %}
+<style>
+    /* ── Page layout ── */
+    .gis-wrap {
+        display: flex; flex-direction: column;
+        height: calc(100vh - 120px); min-height: 520px;
+    }
+    .gis-toolbar {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: .8rem; flex-wrap: wrap; gap: .6rem; flex-shrink: 0;
+    }
+    .gis-toolbar h1 { font-family:'Sora',sans-serif; font-size:1.35rem; font-weight:700; color:var(--text); letter-spacing:-.02em; }
+    .gis-actions { display:flex; gap:.55rem; flex-wrap:wrap; }
+
+    /* ── Map shell ── */
+    .map-shell {
+        position: relative; flex: 1; border-radius: 16px; overflow: hidden;
+        box-shadow: 0 4px 24px rgba(15,27,51,.12); background: #e8ecf4;
+        min-height: 0;
+    }
+    #gisMap { width: 100%; height: 100%; min-height: 460px; }
+
+    /* ── Layer control panel (top-left) ── */
+    .layer-panel {
+        position: absolute; top: 1rem; left: 1rem; z-index: 1000;
+        background: rgba(255,255,255,.97); border: 1px solid var(--border);
+        border-radius: 14px; padding: .9rem 1.1rem;
+        box-shadow: 0 6px 24px rgba(15,27,51,.12);
+        min-width: 200px; max-height: calc(100% - 2rem);
+        overflow-y: auto;
+    }
+    .lp-title {
+        font-family:'Sora',sans-serif; font-size:.8rem; font-weight:700;
+        color:var(--text); margin-bottom:.7rem; display:flex;
+        align-items:center; justify-content:space-between;
+    }
+    .lp-item {
+        display: flex; align-items: center; gap: .55rem;
+        padding: .38rem 0; cursor: pointer;
+        border-bottom: 1px solid var(--border); font-size:.82rem;
+    }
+    .lp-item:last-child { border-bottom: none; }
+    .lp-dot { width:12px; height:12px; border-radius:3px; flex-shrink:0; }
+    .lp-count { margin-left:auto; font-size:.7rem; color:var(--muted); background:var(--bg); padding:.1rem .45rem; border-radius:20px; }
+
+    /* ── Stats strip (bottom-left) ── */
+    .map-stats {
+        position: absolute; bottom: 1rem; left: 1rem; z-index: 1000;
+        display: flex; gap: .5rem; flex-wrap: wrap;
+    }
+    .ms-card {
+        background: rgba(255,255,255,.96); border: 1px solid var(--border);
+        border-radius: 10px; padding: .45rem .85rem;
+        box-shadow: 0 3px 12px rgba(15,27,51,.1);
+        font-size:.75rem; display:flex; align-items:center; gap:.4rem;
+    }
+    .ms-num { font-family:'Sora',sans-serif; font-weight:800; color:var(--text); font-size:.92rem; }
+
+    /* ── Basemap switcher (top-right, inside map) ── */
+    .basemap-ctrl {
+        position: absolute; top: 1rem; right: 3.5rem; z-index: 1000;
+        display: flex; background: rgba(255,255,255,.97); border: 1px solid var(--border);
+        border-radius: 10px; overflow: hidden;
+        box-shadow: 0 3px 12px rgba(15,27,51,.1);
+    }
+    .bm-btn {
+        padding: .42rem .8rem; font-size: .72rem; font-weight: 600;
+        color: var(--muted); background: none; border: none; cursor: pointer;
+        border-right: 1px solid var(--border); font-family:'DM Sans',sans-serif;
+        transition: background .15s, color .15s;
+    }
+    .bm-btn:last-child { border-right: none; }
+    .bm-btn.active, .bm-btn:hover { background: var(--blue); color: #fff; }
+
+    /* ── Leaflet customisation ── */
+    .leaflet-bar { border-radius:10px !important; overflow:hidden; }
+    .leaflet-popup-content-wrapper { border-radius:10px !important; font-family:'DM Sans',sans-serif !important; }
+    .leaflet-popup-content { font-size:.84rem; line-height:1.6; }
+    .popup-title { font-family:'Sora',sans-serif; font-weight:700; font-size:.88rem; margin-bottom:.3rem; color:var(--text); }
+    .popup-badge { display:inline-block; padding:.15rem .55rem; border-radius:20px; font-size:.68rem; font-weight:700; }
+    .pb-low      { background:#e8f5e9; color:#22c55e; }
+    .pb-moderate { background:#fff8e8; color:#f59e0b; }
+    .pb-high     { background:#fde8e8; color:#ef5350; }
+    .pb-very_high{ background:#b71c1c; color:#fff; }
+
+    /* ── Risk legend (bottom-right) ── */
+    .risk-legend {
+        position: absolute; bottom: 1rem; right: 1rem; z-index: 1000;
+        background: rgba(255,255,255,.97); border:1px solid var(--border);
+        border-radius:12px; padding:.75rem 1rem;
+        box-shadow:0 4px 16px rgba(15,27,51,.1); min-width:130px;
+    }
+    .rl-title { font-size:.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.55rem; }
+    .rl-item  { display:flex; align-items:center; gap:.5rem; font-size:.76rem; color:var(--text); margin-bottom:.3rem; }
+    .rl-item:last-child { margin-bottom:0; }
+    .rl-dot   { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gis-wrap">
+    <div class="gis-toolbar">
+        <h1>GIS Mapping &amp; Visualization</h1>
+        <div class="gis-actions">
+            <a href="{% url 'core:gis_site_create' %}" class="btn btn-primary">
+                <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Add Site
+            </a>
+            <a href="{% url 'core:gis_layer_list' %}" class="btn btn-secondary">Manage Layers</a>
+        </div>
+    </div>
+
+    <div class="map-shell">
+        <div id="gisMap"></div>
+
+        <!-- Layer Panel -->
+        <div class="layer-panel">
+            <div class="lp-title">
+                Map Layers
+                <span style="font-size:.68rem; color:var(--muted); font-weight:400">{{ total_layers }} total</span>
+            </div>
+            {% for layer in all_layers %}
+            <div class="lp-item" onclick="toggleLayer({{ layer.id }}, this)" data-layer="{{ layer.id }}">
+                <div class="lp-dot" style="background:{{ layer.color }}; {% if not layer.is_visible %}opacity:.35{% endif %}"></div>
+                <span style="{% if not layer.is_visible %}opacity:.5{% endif %}">{{ layer.name }}</span>
+                <span class="lp-count">{{ layer.sites.count }}</span>
+            </div>
+            {% empty %}
+            <div style="font-size:.78rem; color:var(--muted); text-align:center; padding:.8rem 0">
+                No layers yet.<br>
+                <a href="{% url 'core:gis_layer_list' %}" style="color:var(--blue)">Create one →</a>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Basemap switcher -->
+        <div class="basemap-ctrl">
+            <button class="bm-btn active" onclick="switchBasemap('street', this)">Street</button>
+            <button class="bm-btn" onclick="switchBasemap('satellite', this)">Satellite</button>
+            <button class="bm-btn" onclick="switchBasemap('topo', this)">Topo</button>
+            <button class="bm-btn" onclick="switchBasemap('light', this)">Light</button>
+        </div>
+
+        <!-- Stats strip -->
+        <div class="map-stats">
+            <div class="ms-card">
+                <svg width="13" height="13" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg>
+                <span class="ms-num">{{ total_layers }}</span> <span style="color:var(--muted)">Layers</span>
+            </div>
+            <div class="ms-card">
+                <svg width="13" height="13" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/></svg>
+                <span class="ms-num">{{ total_sites }}</span> <span style="color:var(--muted)">Sites</span>
+            </div>
+        </div>
+
+        <!-- Risk legend -->
+        <div class="risk-legend">
+            <div class="rl-title">Risk Level</div>
+            <div class="rl-item"><div class="rl-dot" style="background:#22c55e"></div>Low</div>
+            <div class="rl-item"><div class="rl-dot" style="background:#f59e0b"></div>Moderate</div>
+            <div class="rl-item"><div class="rl-dot" style="background:#ef5350"></div>High</div>
+            <div class="rl-item"><div class="rl-dot" style="background:#b71c1c"></div>Very High</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* ═══════════════════════════════════════════
+   Layer data from Django (JSON)
+═══════════════════════════════════════════ */
+const LAYER_DATA = {{ layer_data_json|safe }};
+
+/* ═══════════════════════════════════════════
+   Map initialisation
+═══════════════════════════════════════════ */
+const map = L.map('gisMap', { zoomControl: false }).setView([14.5995, 120.9842], 11);
+L.control.zoom({ position: 'topright' }).addTo(map);
+
+/* ── Basemap tile layers ── */
+const basemaps = {
+    street:    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }),
+    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri', maxZoom:19 }),
+    topo:      L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution:'© OpenTopoMap', maxZoom:17 }),
+    light:     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution:'© CARTO', maxZoom:19 }),
+};
+basemaps.street.addTo(map);
+
+function switchBasemap(name, btn) {
+    Object.values(basemaps).forEach(t => map.removeLayer(t));
+    basemaps[name].addTo(map);
+    document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+/* ── Icon factory by layer type ── */
+function makeIcon(type, color, riskColor) {
+    const iconMap = {
+        risk_zone:         '⚠️',
+        flood_zone:        '🌊',
+        evacuation_center: '🏠',
+        hospital:          '🏥',
+        road:              '🛣️',
+        river:             '💧',
+        barangay:          '📍',
+    };
+    const emoji = iconMap[type] || '📍';
+    const bg    = riskColor || color || '#1a73e8';
+    return L.divIcon({
+        html: `<div style="background:${bg};width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.25)">${emoji}</div>`,
+        iconSize:[30,30], iconAnchor:[15,15], className:'',
+    });
+}
+
+/* ── Render all layers ── */
+const layerGroups = {};
+
+Object.values(LAYER_DATA).forEach(layer => {
+    const group = L.layerGroup();
+
+    layer.sites.forEach(site => {
+        const icon    = makeIcon(layer.type, layer.color, site.risk_color || layer.color);
+        const riskBadge = site.risk
+            ? `<span class="popup-badge pb-${site.risk}">${site.risk.replace('_',' ')}</span>` : '';
+        const capLine   = site.capacity ? `<div style="font-size:.75rem;color:#7a8aaa;margin-top:.2rem">Capacity: ${site.capacity}</div>` : '';
+        const addrLine  = site.address  ? `<div style="font-size:.75rem;color:#7a8aaa">${site.address}</div>` : '';
+
+        const popup = `
+          <div class="popup-title">${site.name}</div>
+          ${riskBadge}
+          ${addrLine}
+          ${capLine}
+          <div style="margin-top:.5rem;display:flex;gap:.4rem">
+            <a href="/gis/sites/${site.id}/edit/" style="font-size:.75rem;color:#1a73e8">Edit</a>
+            <span style="color:#dde4f0">|</span>
+            <a href="/gis/sites/${site.id}/delete/" style="font-size:.75rem;color:#ef5350">Delete</a>
+          </div>`;
+
+        L.marker([site.lat, site.lng], { icon })
+         .bindPopup(popup, { maxWidth:220 })
+         .addTo(group);
+    });
+
+    layerGroups[layer.id] = group;
+    if (layer.visible) group.addTo(map);
+});
+
+/* ── Toggle layer from panel click ── */
+function toggleLayer(id, el) {
+    const group = layerGroups[id];
+    if (!group) return;
+    if (map.hasLayer(group)) {
+        map.removeLayer(group);
+        el.style.opacity = '.45';
+    } else {
+        group.addTo(map);
+        el.style.opacity = '1';
+    }
+}
+
+/* ── Fix map sizing after sidebar render ── */
+setTimeout(() => map.invalidateSize(true), 150);
+window.addEventListener('resize', () => map.invalidateSize(true));
+</script>
+{% endblock %}
